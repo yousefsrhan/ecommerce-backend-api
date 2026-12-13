@@ -16,7 +16,7 @@ dotnet build ECommerce.sln
 dotnet run --project src/ECommerce.API/ECommerce.API.csproj
 ```
 
-Before calling the catalog endpoints, provision the SQL Server schema with the included EF Core migrations for `StoreDbContext` (catalog) and `IdentityDbContext` (accounts). From the repository root, install the pinned EF command-line tool, configure the connection string for the local SQL Server, and explicitly apply both schemas:
+Before calling the catalog and order endpoints, provision the SQL Server schema with the included EF Core migrations for `StoreDbContext` (catalog and orders) and `IdentityDbContext` (accounts). From the repository root, install the pinned EF command-line tool, configure the connection string for the local SQL Server, and explicitly apply both schemas:
 
 ```powershell
 dotnet tool restore
@@ -35,6 +35,8 @@ dotnet ef migrations add AddIdentityChange --context ECommerce.Infrastructure.Id
 Swagger is enabled in the Development environment. Set `CatalogImages__PublicBaseUrl` to the public origin serving `src/ECommerce.API/wwwroot` so product image URLs use the correct host. The sample catalog JSON is in `docs/catalog-seed/`, and its image files are served from `src/ECommerce.API/wwwroot/images/products/`.
 
 The Identity tables use the same SQL Server connection and must also be provisioned for account routes. Set `Jwt__SigningKey` through a secret store or environment variable to a random value of at least 32 bytes; also configure `Jwt__Issuer` and `Jwt__Audience` for the deployment. No signing key is stored in this repository. The development cache uses `IDistributedCache` backed by in-memory storage and can be replaced with a shared distributed provider for multi-instance deployments.
+
+The `StoreDbContext` schema includes the order tables and deterministic delivery methods (Standard, Express, and Pickup). EF migrations are explicit; API startup does not apply them. Apply `StoreDbContext` migrations with the command above before using checkout.
 
 ## Basket endpoints
 
@@ -55,6 +57,13 @@ Example PUT body:
 ```
 
 Redis uses `ConnectionStrings__Redis` for its connection string and defaults to `localhost:6379`. Basket expiry is controlled by `Basket__TimeToLiveDays`, which defaults to 7 days. Each successful PUT refreshes the TTL. Set both values through environment-specific configuration for deployed environments.
+
+## Order and checkout endpoints
+
+- `GET /api/orders/deliveryMethods` returns available delivery choices and does not require authentication.
+- `POST /api/orders`, `GET /api/orders`, and `GET /api/orders/{id}` require a bearer token. The API uses the token subject as the caller's basket key and the token email as the order owner; clients cannot submit either identity.
+- Create-order JSON contains `deliveryMethodId` and `shipToAddress` (`firstName`, `lastName`, `street`, `city`, `country`). The caller's non-empty basket is read from Redis. Product IDs and positive quantities are validated, current catalog prices and product descriptions are snapshotted, subtotal and delivery-inclusive total are calculated on the server, and the basket is deleted only after the order save succeeds.
+- Order detail and list queries are scoped to the authenticated email. The response includes the address snapshot, selected delivery method, item snapshots, subtotal, total, date, and status.
 
 ## Catalog endpoints
 

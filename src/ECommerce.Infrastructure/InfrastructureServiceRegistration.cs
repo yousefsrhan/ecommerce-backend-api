@@ -4,6 +4,7 @@ using ECommerce.Application.Persistence;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
 using ECommerce.Infrastructure.Identity;
+using ECommerce.Application.Orders;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -60,6 +61,7 @@ public static class InfrastructureServiceRegistration
         });
         services.AddScoped<IBasketRepository, RedisBasketRepository>();
         services.AddScoped<IBasketService, BasketService>();
+        services.AddScoped<IOrderService, OrderService>();
         services.Configure<CatalogImageOptions>(options =>
             options.PublicBaseUrl = configuration[$"{CatalogImageOptions.SectionName}:PublicBaseUrl"] ?? options.PublicBaseUrl);
         return services;
