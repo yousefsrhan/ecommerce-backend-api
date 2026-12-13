@@ -1,5 +1,6 @@
 using ECommerce.Application.Catalog;
 using Microsoft.AspNetCore.Mvc;
+using ECommerce.API.Caching;
 
 namespace ECommerce.API.Controllers;
 
@@ -8,6 +9,7 @@ namespace ECommerce.API.Controllers;
 public sealed class ProductsController(IProductCatalogService catalog) : ControllerBase
 {
     [HttpGet]
+    [CacheResponse]
     [ProducesResponseType(typeof(PaginatedResult<ProductDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PaginatedResult<ProductDto>>> GetProducts(
         [FromQuery] ProductQueryParameters parameters,
@@ -15,6 +17,7 @@ public sealed class ProductsController(IProductCatalogService catalog) : Control
         Ok(await catalog.GetProductsAsync(parameters, cancellationToken));
 
     [HttpGet("{id:int}")]
+    [CacheResponse]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProductDto>> GetProduct(int id, CancellationToken cancellationToken)
@@ -24,11 +27,13 @@ public sealed class ProductsController(IProductCatalogService catalog) : Control
     }
 
     [HttpGet("brands")]
+    [CacheResponse]
     [ProducesResponseType(typeof(IReadOnlyList<BrandDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<BrandDto>>> GetBrands(CancellationToken cancellationToken) =>
         Ok(await catalog.GetBrandsAsync(cancellationToken));
 
     [HttpGet("types")]
+    [CacheResponse]
     [ProducesResponseType(typeof(IReadOnlyList<TypeDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<TypeDto>>> GetTypes(CancellationToken cancellationToken) =>
         Ok(await catalog.GetTypesAsync(cancellationToken));

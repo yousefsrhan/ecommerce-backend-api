@@ -13,6 +13,28 @@ namespace ECommerce.Tests;
 public sealed class ProductsApiTests
 {
     [Fact]
+    public async Task Catalog_response_filter_reuses_a_variant_and_separates_query_variants()
+    {
+        using var host = await CreateHostAsync();
+        using var client = host.GetTestClient();
+        var service = host.Services.GetRequiredService<FakeCatalogService>();
+
+        var first = await client.GetStringAsync("/api/products?brandId=1");
+        var repeated = await client.GetStringAsync("/api/products?brandId=1");
+        var differentVariant = await client.GetStringAsync("/api/products?brandId=2");
+
+        Assert.Equal(first, repeated);
+        Assert.NotEqual(first, differentVariant);
+        Assert.Equal(2, service.ListCalls);
+
+        var missingOne = await client.GetAsync("/api/products/999");
+        var missingTwo = await client.GetAsync("/api/products/999");
+        Assert.Equal(HttpStatusCode.NotFound, missingOne.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missingTwo.StatusCode);
+        Assert.Equal(2, service.MissingProductCalls);
+    }
+
+    [Fact]
     public async Task Catalog_routes_return_successful_data_and_missing_product_returns_not_found()
     {
         using var host = await CreateHostAsync();
@@ -49,7 +71,11 @@ public sealed class ProductsApiTests
                 .UseTestServer()
                 .ConfigureServices(services =>
                 {
-                    services.AddSingleton<IProductCatalogService>(new FakeCatalogService());
+                    services.AddDistributedMemoryCache();
+                    services.AddMemoryCache();
+                    services.AddScoped<ECommerce.API.Caching.CacheResponseFilter>();
+                    services.AddSingleton(new FakeCatalogService());
+                    services.AddSingleton<IProductCatalogService>(provider => provider.GetRequiredService<FakeCatalogService>());
                     services.AddControllers().AddApplicationPart(typeof(ProductsController).Assembly);
                 })
                 .Configure(app =>
@@ -63,6 +89,8 @@ public sealed class ProductsApiTests
 
     private sealed class FakeCatalogService : IProductCatalogService
     {
+        public int ListCalls { get; private set; }
+        public int MissingProductCalls { get; private set; }
         private static readonly ProductDto Item = new()
         {
             Id = 1,
@@ -71,9 +99,24 @@ public sealed class ProductsApiTests
             PictureUrl = "https://localhost/images/item.jpg",
             Price = 3.5m
         };
-        public Task<PaginatedResult<ProductDto>> GetProductsAsync(ProductQueryParameters parameters, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PaginatedResult<ProductDto>(parameters.PageIndex, parameters.PageSize, 1, [Item]));
-        public Task<ProductDto?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default) => Task.FromResult(id == Item.Id ? Item : null);
+        public Task<PaginatedResult<ProductDto>> GetProductsAsync(ProductQueryParameters parameters, CancellationToken cancellationToken = default)
+        {
+            ListCalls++;
+            var item = new ProductDto
+            {
+                Id = Item.Id,
+                Name = parameters.BrandId is null ? "Test Item" : $"Test Item {parameters.BrandId}",
+                Description = Item.Description,
+                PictureUrl = Item.PictureUrl,
+                Price = Item.Price
+            };
+            return Task.FromResult(new PaginatedResult<ProductDto>(parameters.PageIndex, parameters.PageSize, 1, [item]));
+        }
+        public Task<ProductDto?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default)
+        {
+            MissingProductCalls++;
+            return Task.FromResult(id == Item.Id ? Item : null);
+        }
         public Task<IReadOnlyList<BrandDto>> GetBrandsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<BrandDto>>([new(1, "Brand")]);
         public Task<IReadOnlyList<TypeDto>> GetTypesAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<TypeDto>>([new(1, "Type")]);
     }

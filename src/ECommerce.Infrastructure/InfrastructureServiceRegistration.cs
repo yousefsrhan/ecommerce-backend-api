@@ -2,6 +2,8 @@ using ECommerce.Application.Catalog;
 using ECommerce.Application.Persistence;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
+using ECommerce.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,16 @@ public static class InfrastructureServiceRegistration
         }
 
         services.AddDbContext<StoreDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddDbContext<IdentityDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = true;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
+            })
+            .AddEntityFrameworkStores<IdentityDbContext>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IProductCatalogMapper, ProductCatalogMapper>();
         services.AddScoped<IProductCatalogService, ProductCatalogService>();
