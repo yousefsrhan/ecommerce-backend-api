@@ -4,15 +4,15 @@ using ECommerce.Domain.Entities.Orders;
 namespace ECommerce.Application.Orders;
 
 public sealed record OrderAddressDto(
-    [property: Required, MaxLength(100)] string FirstName,
-    [property: Required, MaxLength(100)] string LastName,
-    [property: Required, MaxLength(200)] string Street,
-    [property: Required, MaxLength(100)] string City,
-    [property: Required, MaxLength(100)] string Country);
+    [Required, MaxLength(100)] string FirstName,
+    [Required, MaxLength(100)] string LastName,
+    [Required, MaxLength(200)] string Street,
+    [Required, MaxLength(100)] string City,
+    [Required, MaxLength(100)] string Country);
 
 public sealed record CreateOrderRequest(
-    [property: Range(1, int.MaxValue)] int DeliveryMethodId,
-    [property: Required] OrderAddressDto ShipToAddress);
+    [Range(1, int.MaxValue)] int DeliveryMethodId,
+    [Required] OrderAddressDto ShipToAddress);
 
 public sealed record OrderItemResponse(int ProductId, string ProductName, string PictureUrl, decimal Price, int Quantity);
 public sealed record DeliveryMethodResponse(int Id, string ShortName, string Description, string DeliveryTime, decimal Price);

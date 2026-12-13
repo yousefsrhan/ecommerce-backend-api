@@ -119,14 +119,14 @@ Call `POST /api/payments` directly for PaymentIntent checkout; do not call `POST
 Start the API with a configured development JWT signing key and run Stripe CLI forwarding to its local HTTP URL (replace the port with the API's configured HTTP port):
 
 ```powershell
-stripe listen --forward-to http://localhost:5120/api/payments/webhook
+stripe listen --forward-to http://localhost:61214/api/payments/webhook
 ```
 
 The CLI prints an ephemeral webhook signing secret for local forwarding; store that value in User Secrets as shown above. Stripe CLI commands and webhook signatures are for local test mode. Apply the order PaymentIntent migration explicitly before running:
 
 ```powershell
 $env:ConnectionStrings__DefaultConnection = "Server=localhost;Database=ECommerceDb;Trusted_Connection=True;TrustServerCertificate=True"
-dotnet ef database update --project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --startup-project src/ECommerce.API/ECommerce.API.csproj --context StoreDbContext
+dotnet ef database update --project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --startup-project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --context StoreDbContext
 ```
 
 The API does not apply migrations automatically. `POST /api/payments/webhook` is public and verifies the `Stripe-Signature` header before using the event. It acknowledges unknown PaymentIntent IDs to prevent endless retries. Succeeded events mark pending orders paid; payment-failed and canceled events mark pending orders failed. Repeated events are safe and terminal outcomes are not overwritten.

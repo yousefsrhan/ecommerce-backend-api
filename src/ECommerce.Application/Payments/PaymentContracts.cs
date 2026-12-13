@@ -4,8 +4,8 @@ using ECommerce.Application.Orders;
 namespace ECommerce.Application.Payments;
 
 public sealed record CreatePaymentRequest(
-    [property: Range(1, int.MaxValue)] int DeliveryMethodId,
-    [property: Required] OrderAddressDto ShipToAddress);
+    [Range(1, int.MaxValue)] int DeliveryMethodId,
+    [Required] OrderAddressDto ShipToAddress);
 
 public sealed record PaymentIntentResponse(Guid OrderId, string PaymentIntentId, string ClientSecret, decimal Total, string Currency);
 public sealed record PaymentIntentResult(string PaymentIntentId, string ClientSecret);

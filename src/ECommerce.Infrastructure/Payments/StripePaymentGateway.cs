@@ -1,14 +1,13 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ECommerce.Application.Payments;
 
 namespace ECommerce.Infrastructure.Payments;
 
 internal sealed class StripePaymentGateway(HttpClient http, StripeSettings settings) : IPaymentGateway
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
     public Task<PaymentIntentResult> CreateAsync(long amountMinor, string currency, string orderId, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Post, "payment_intents", new Dictionary<string, string>
         {
@@ -35,16 +34,19 @@ internal sealed class StripePaymentGateway(HttpClient http, StripeSettings setti
         catch (HttpRequestException) { throw new PaymentGatewayException("Stripe could not be reached."); }
         using (response)
         {
-        if (!response.IsSuccessStatusCode) throw new PaymentGatewayException("Stripe did not accept the PaymentIntent request.");
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        StripeIntentResponse? result;
-        try { result = await JsonSerializer.DeserializeAsync<StripeIntentResponse>(stream, JsonOptions, cancellationToken); }
-        catch (JsonException) { throw new PaymentGatewayException("Stripe returned an invalid PaymentIntent response."); }
-        if (string.IsNullOrWhiteSpace(result?.Id) || string.IsNullOrWhiteSpace(result.ClientSecret))
-            throw new PaymentGatewayException("Stripe returned an incomplete PaymentIntent response.");
-        return new(result.Id, result.ClientSecret);
+            if (!response.IsSuccessStatusCode) throw new PaymentGatewayException("Stripe did not accept the PaymentIntent request.");
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            StripeIntentResponse? result;
+            try { result = await JsonSerializer.DeserializeAsync<StripeIntentResponse>(stream, cancellationToken: cancellationToken); }
+            catch (JsonException) { throw new PaymentGatewayException("Stripe returned an invalid PaymentIntent response."); }
+            if (string.IsNullOrWhiteSpace(result?.Id) || string.IsNullOrWhiteSpace(result.ClientSecret))
+                throw new PaymentGatewayException("Stripe returned an incomplete PaymentIntent response.");
+            return new(result.Id, result.ClientSecret);
         }
     }
 
-    private sealed record StripeIntentResponse(string Id, string ClientSecret);
+    // Stripe serializes PaymentIntent fields as snake_case (for example "client_secret").
+    private sealed record StripeIntentResponse(
+        [property: JsonPropertyName("id")] string Id,
+        [property: JsonPropertyName("client_secret")] string ClientSecret);
 }
