@@ -31,6 +31,22 @@ public sealed class PaymentServiceTests
         Assert.Equal("Current", order.Items.Single().Product.ProductName);
         Assert.Equal("/current.jpg", order.Items.Single().Product.PictureUrl);
         Assert.Equal(20m, order.Items.Single().Price);
+        Assert.False(fixture.Baskets.Values.ContainsKey("owner-a"), "the basket should be cleared once the order is saved");
+    }
+
+    [Fact]
+    public async Task Gateway_failure_keeps_the_basket_for_a_retry()
+    {
+        var fixture = new Fixture();
+        fixture.Baskets.Values["owner-a"] = new BasketContentsDto { Items = [new(1, "Item", "/item.jpg", 20m, 1)] };
+        fixture.Products.Items.Add(new Product { Id = 1, Name = "Item", PictureUrl = "/item.jpg", Price = 20m });
+        fixture.Delivery.Items.Add(new DeliveryMethod { Id = 2, ShortName = "Express", Description = "Express", DeliveryTime = "Tomorrow", Price = 10m });
+        fixture.Gateway.FailCreate = true;
+
+        await Assert.ThrowsAsync<PaymentGatewayException>(() => fixture.Service.CreateOrUpdateAsync("owner-a", "a@example.com", fixture.Request, default));
+
+        Assert.True(fixture.Baskets.Values.ContainsKey("owner-a"));
+        Assert.Empty(fixture.Orders.Items);
     }
 
     [Fact]
@@ -130,7 +146,13 @@ public sealed class PaymentServiceTests
     {
         public long LastAmountMinor { get; private set; }
         public int UpdateCalls { get; private set; }
-        public Task<PaymentIntentResult> CreateAsync(long amountMinor, string currency, string orderId, CancellationToken cancellationToken) { LastAmountMinor = amountMinor; return Task.FromResult(new PaymentIntentResult("pi_test", "secret-pi_test")); }
+        public bool FailCreate { get; set; }
+        public Task<PaymentIntentResult> CreateAsync(long amountMinor, string currency, string orderId, CancellationToken cancellationToken)
+        {
+            if (FailCreate) throw new PaymentGatewayException("provider rejected the request");
+            LastAmountMinor = amountMinor;
+            return Task.FromResult(new PaymentIntentResult("pi_test", "secret-pi_test"));
+        }
         public Task<PaymentIntentResult> UpdateAsync(long amountMinor, string currency, string paymentIntentId, CancellationToken cancellationToken) { LastAmountMinor = amountMinor; UpdateCalls++; return Task.FromResult(new PaymentIntentResult(paymentIntentId, "secret-updated")); }
     }
 }

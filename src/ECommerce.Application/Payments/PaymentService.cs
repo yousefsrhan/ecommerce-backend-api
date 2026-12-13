@@ -65,6 +65,8 @@ public sealed class PaymentService(IUnitOfWork unitOfWork, IBasketRepository bas
         }
         if (existing is not null) order.PaymentIntentId = intent.PaymentIntentId;
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        // The basket has been converted into an order; keep it if the gateway call above threw.
+        await baskets.DeleteAsync(ownerId, cancellationToken);
         return new(order.Id, intent.PaymentIntentId, intent.ClientSecret, total, currency);
     }
 

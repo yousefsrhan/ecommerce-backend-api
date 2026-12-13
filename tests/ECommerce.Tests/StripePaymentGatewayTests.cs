@@ -21,6 +21,7 @@ public sealed class StripePaymentGatewayTests
         Assert.EndsWith("/v1/payment_intents", handler.LastRequest.RequestUri!.AbsolutePath);
         Assert.Equal("Bearer", handler.LastRequest.Headers.Authorization!.Scheme);
         Assert.Equal("sk_test_fake", handler.LastRequest.Headers.Authorization.Parameter);
+        Assert.Equal("create-5f6b1c9e-0000-0000-0000-000000000001", handler.LastRequest.Headers.GetValues("Idempotency-Key").Single());
         var form = ParseForm(handler.LastRequestBody);
         Assert.Equal("1234", form["amount"]);
         Assert.Equal("usd", form["currency"]);
@@ -39,6 +40,7 @@ public sealed class StripePaymentGatewayTests
         Assert.Equal("pi_existing", result.PaymentIntentId);
         Assert.Equal("pi_existing_secret", result.ClientSecret);
         Assert.EndsWith("/v1/payment_intents/pi_existing", handler.LastRequest!.RequestUri!.AbsolutePath);
+        Assert.Equal("update-pi_existing-999", handler.LastRequest.Headers.GetValues("Idempotency-Key").Single());
     }
 
     [Fact]
