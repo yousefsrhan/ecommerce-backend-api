@@ -1,6 +1,7 @@
 using ECommerce.Application.Catalog;
-using ECommerce.Infrastructure.Catalog;
+using ECommerce.Application.Persistence;
 using ECommerce.Infrastructure.Data;
+using ECommerce.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +21,11 @@ public static class InfrastructureServiceRegistration
         }
 
         services.AddDbContext<StoreDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IProductCatalogMapper, ProductCatalogMapper>();
         services.AddScoped<IProductCatalogService, ProductCatalogService>();
+        services.Configure<CatalogImageOptions>(options =>
+            options.PublicBaseUrl = configuration[$"{CatalogImageOptions.SectionName}:PublicBaseUrl"] ?? options.PublicBaseUrl);
         return services;
     }
 }

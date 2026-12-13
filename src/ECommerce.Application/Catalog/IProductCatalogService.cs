@@ -1,11 +1,9 @@
-using ECommerce.Domain.Entities.Products;
-
 namespace ECommerce.Application.Catalog;
 
 public interface IProductCatalogService
 {
-    Task<IReadOnlyList<Product>> GetProductsAsync(CancellationToken cancellationToken = default);
-    Task<Product?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<ProductBrand>> GetBrandsAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<ProductType>> GetTypesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ProductDto>> GetProductsAsync(CancellationToken cancellationToken = default);
+    Task<ProductDto?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BrandDto>> GetBrandsAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TypeDto>> GetTypesAsync(CancellationToken cancellationToken = default);
 }

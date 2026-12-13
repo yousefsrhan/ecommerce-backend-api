@@ -1,0 +1,21 @@
+@ECommerce.Api_HostAddress = https://localhost:7180
+
+### List products
+GET {{ECommerce.Api_HostAddress}}/api/products
+Accept: application/json
+
+### Read a product
+GET {{ECommerce.Api_HostAddress}}/api/products/1
+Accept: application/json
+
+### List brands
+GET {{ECommerce.Api_HostAddress}}/api/products/brands
+Accept: application/json
+
+### List types
+GET {{ECommerce.Api_HostAddress}}/api/products/types
+Accept: application/json
+
+### Missing product (expected 404)
+GET {{ECommerce.Api_HostAddress}}/api/products/999999
+Accept: application/json
