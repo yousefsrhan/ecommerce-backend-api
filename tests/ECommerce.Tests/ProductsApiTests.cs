@@ -19,14 +19,23 @@ public sealed class ProductsApiTests
         using var client = host.GetTestClient();
 
         var products = await client.GetAsync("/api/products");
+        var normalizedProducts = await client.GetAsync("/api/products?pageIndex=-2&pageSize=99&sort=PriceDesc");
         var product = await client.GetAsync("/api/products/1");
         var brands = await client.GetAsync("/api/products/brands");
         var types = await client.GetAsync("/api/products/types");
         var missing = await client.GetAsync("/api/products/999");
 
         Assert.Equal(HttpStatusCode.OK, products.StatusCode);
-        var productList = await products.Content.ReadFromJsonAsync<ProductDto[]>() ?? [];
-        Assert.Equal("Test Item", Assert.Single(productList).Name);
+        var productPage = await products.Content.ReadFromJsonAsync<PaginatedResult<ProductDto>>();
+        Assert.NotNull(productPage);
+        Assert.Equal(1, productPage.PageIndex);
+        Assert.Equal(ProductQueryParameters.DefaultPageSize, productPage.PageSize);
+        Assert.Equal(1, productPage.Count);
+        Assert.Equal("Test Item", Assert.Single(productPage.Data).Name);
+        var normalizedPage = await normalizedProducts.Content.ReadFromJsonAsync<PaginatedResult<ProductDto>>();
+        Assert.NotNull(normalizedPage);
+        Assert.Equal(1, normalizedPage.PageIndex);
+        Assert.Equal(ProductQueryParameters.MaximumPageSize, normalizedPage.PageSize);
         Assert.Equal(HttpStatusCode.OK, product.StatusCode);
         Assert.Equal(HttpStatusCode.OK, brands.StatusCode);
         Assert.Equal(HttpStatusCode.OK, types.StatusCode);
@@ -62,7 +71,8 @@ public sealed class ProductsApiTests
             PictureUrl = "https://localhost/images/item.jpg",
             Price = 3.5m
         };
-        public Task<IReadOnlyList<ProductDto>> GetProductsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ProductDto>>([Item]);
+        public Task<PaginatedResult<ProductDto>> GetProductsAsync(ProductQueryParameters parameters, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PaginatedResult<ProductDto>(parameters.PageIndex, parameters.PageSize, 1, [Item]));
         public Task<ProductDto?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default) => Task.FromResult(id == Item.Id ? Item : null);
         public Task<IReadOnlyList<BrandDto>> GetBrandsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<BrandDto>>([new(1, "Brand")]);
         public Task<IReadOnlyList<TypeDto>> GetTypesAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<TypeDto>>([new(1, "Type")]);
