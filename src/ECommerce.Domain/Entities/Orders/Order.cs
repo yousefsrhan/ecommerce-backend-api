@@ -34,5 +34,6 @@ public sealed class Order : BaseEntity<Guid>
     public decimal SubTotal { get; set; }
     public DateTimeOffset OrderDate { get; set; } = DateTimeOffset.UtcNow;
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
+    public string? PaymentIntentId { get; set; }
     public decimal GetTotal() => SubTotal + DeliveryMethodPrice;
 }

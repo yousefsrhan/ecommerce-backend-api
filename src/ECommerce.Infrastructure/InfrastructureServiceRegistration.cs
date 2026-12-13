@@ -10,6 +10,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StackExchange.Redis;
+using ECommerce.Application.Payments;
+using ECommerce.Infrastructure.Payments;
+using Microsoft.Extensions.Options;
 
 namespace ECommerce.Infrastructure;
 
@@ -62,6 +65,20 @@ public static class InfrastructureServiceRegistration
         services.AddScoped<IBasketRepository, RedisBasketRepository>();
         services.AddScoped<IBasketService, BasketService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.Configure<StripeSettings>(options =>
+        {
+            options.SecretKey = configuration[$"{StripeSettings.SectionName}:SecretKey"] ?? string.Empty;
+            options.WebhookSecret = configuration[$"{StripeSettings.SectionName}:WebhookSecret"] ?? string.Empty;
+            options.Currency = configuration[$"{StripeSettings.SectionName}:Currency"] ?? "usd";
+        });
+        services.AddSingleton(new HttpClient());
+        services.AddScoped<IPaymentGateway>(provider => new StripePaymentGateway(
+            provider.GetRequiredService<HttpClient>(), new StripeSettings
+            {
+                SecretKey = configuration[$"{StripeSettings.SectionName}:SecretKey"] ?? string.Empty,
+                WebhookSecret = configuration[$"{StripeSettings.SectionName}:WebhookSecret"] ?? string.Empty,
+                Currency = configuration[$"{StripeSettings.SectionName}:Currency"] ?? "usd"
+            }));
         services.Configure<CatalogImageOptions>(options =>
             options.PublicBaseUrl = configuration[$"{CatalogImageOptions.SectionName}:PublicBaseUrl"] ?? options.PublicBaseUrl);
         return services;

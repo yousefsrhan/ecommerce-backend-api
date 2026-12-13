@@ -17,6 +17,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(order => order.DeliveryMethodDescription).HasMaxLength(200).IsRequired();
         builder.Property(order => order.DeliveryTime).HasMaxLength(100).IsRequired();
         builder.Property(order => order.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+        builder.Property(order => order.PaymentIntentId).HasMaxLength(100);
+        builder.HasIndex(order => order.PaymentIntentId).IsUnique().HasFilter("[PaymentIntentId] IS NOT NULL");
         builder.OwnsOne(order => order.ShipToAddress, address =>
         {
             address.Property(value => value.FirstName).HasMaxLength(100).IsRequired();

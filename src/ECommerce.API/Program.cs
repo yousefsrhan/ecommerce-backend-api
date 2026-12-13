@@ -2,6 +2,10 @@ using ECommerce.Infrastructure;
 using ECommerce.Application.Catalog;
 using ECommerce.API.Caching;
 using ECommerce.API.Identity;
+using ECommerce.Application.Payments;
+using ECommerce.Application.Baskets;
+using ECommerce.Application.Persistence;
+using ECommerce.Infrastructure.Payments;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -14,6 +18,9 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.AddMemoryCache();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IPaymentService>(services => new PaymentService(
+    services.GetRequiredService<IUnitOfWork>(), services.GetRequiredService<IBasketRepository>(),
+    services.GetRequiredService<IPaymentGateway>(), services.GetRequiredService<Microsoft.Extensions.Options.IOptions<StripeSettings>>().Value.Currency));
 var jwt = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? new JwtSettings();
 var signingKey = jwt.GetSigningKey();
 builder.Services.AddSingleton(jwt);
@@ -46,13 +53,7 @@ builder.Services.AddSwaggerGen(options =>
         In = ParameterLocation.Header,
         Description = "Supply a validated JWT bearer token."
     });
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecurityScheme
-        {
-            Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
-        }] = Array.Empty<string>()
-    });
+    options.OperationFilter<ECommerce.API.BearerSecurityOperationFilter>();
 });
 
 var app = builder.Build();
