@@ -1,7 +1,11 @@
 @ECommerce.Api_HostAddress = https://localhost:7180
 
-### List products
-GET {{ECommerce.Api_HostAddress}}/api/products
+### List products (defaults to page 1, five products, ordered by id)
+GET {{ECommerce.Api_HostAddress}}/api/products?pageIndex=1&pageSize=5
+Accept: application/json
+
+### Filter, search, sort, and paginate products
+GET {{ECommerce.Api_HostAddress}}/api/products?brandId=1&typeId=2&searchValue=shirt&sort=PriceDesc&pageIndex=1&pageSize=5
 Accept: application/json
 
 ### Read a product

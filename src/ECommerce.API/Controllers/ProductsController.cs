@@ -8,9 +8,11 @@ namespace ECommerce.API.Controllers;
 public sealed class ProductsController(IProductCatalogService catalog) : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType(typeof(IReadOnlyList<ProductDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetProducts(CancellationToken cancellationToken) =>
-        Ok(await catalog.GetProductsAsync(cancellationToken));
+    [ProducesResponseType(typeof(PaginatedResult<ProductDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PaginatedResult<ProductDto>>> GetProducts(
+        [FromQuery] ProductQueryParameters parameters,
+        CancellationToken cancellationToken) =>
+        Ok(await catalog.GetProductsAsync(parameters, cancellationToken));
 
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
