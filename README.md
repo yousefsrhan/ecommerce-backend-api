@@ -42,7 +42,7 @@ ECommerce.sln
 └─ docs/catalog-seed/            Sample brands, types, and products JSON
 ```
 
-Dependencies point inward: `API → Infrastructure → Application → Domain`. Application code depends on interfaces (`IUnitOfWork`, `IBasketRepository`, `IPaymentGateway`), and Infrastructure supplies SQL Server, Redis, and Stripe implementations.
+Dependencies point inward: the API and Infrastructure depend on Application, and Application depends only on Domain. Application code depends on interfaces (`IUnitOfWork`, `IBasketRepository`, `IPaymentGateway`), and Infrastructure supplies SQL Server, Redis, and Stripe implementations.
 
 ## Getting started
 
@@ -269,7 +269,7 @@ Store the ephemeral `whsec_...` secret the CLI prints in User Secrets as `Stripe
 dotnet test ECommerce.sln
 ```
 
-The suite contains 44 tests covering catalog specifications and pagination, basket ownership and caching, order repricing and scoping, identity flows, payment security, Stripe gateway parsing/idempotency, and webhook handling. Tests use EF Core InMemory and HTTP-level route checks, so no SQL Server, Redis, Stripe account, or network access is required. The 44/44 result is the baseline for this branch.
+The suite contains 44 tests covering catalog specifications and pagination, basket ownership and caching, order repricing and scoping, identity flows, payment security, Stripe gateway parsing/idempotency, and webhook handling. Tests use EF Core InMemory and HTTP-level route checks; no SQL Server, Redis, Stripe account, or network access is required.
 
 ## Operational notes
 
