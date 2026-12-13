@@ -64,6 +64,7 @@ Redis uses `ConnectionStrings__Redis` for its connection string and defaults to 
 - `POST /api/orders`, `GET /api/orders`, and `GET /api/orders/{id}` require a bearer token. The API uses the token subject as the caller's basket key and the token email as the order owner; clients cannot submit either identity.
 - Create-order JSON contains `deliveryMethodId` and `shipToAddress` (`firstName`, `lastName`, `street`, `city`, `country`). The caller's non-empty basket is read from Redis. Product IDs and positive quantities are validated, current catalog prices and product descriptions are snapshotted, subtotal and delivery-inclusive total are calculated on the server, and the basket is deleted only after the order save succeeds.
 - Order detail and list queries are scoped to the authenticated email. The response includes the address snapshot, selected delivery method, item snapshots, subtotal, total, date, and status.
+- `POST /api/orders` is the legacy non-payment checkout path kept for compatibility; do not combine it with card checkout. `POST /api/payments` is the checkout path for card payments and creates its own linked order. Both paths delete the caller's basket only after the order is saved.
 
 ## Catalog endpoints
 
@@ -115,6 +116,8 @@ Call `POST /api/payments` directly for PaymentIntent checkout; do not call `POST
   }
 }
 ```
+
+A successful call clears the caller's basket only after the order is saved. Stripe receives an `Idempotency-Key` derived from the order (create) or the intent and amount (update), so a retried request cannot open a second PaymentIntent.
 
 Start the API with a configured development JWT signing key and run Stripe CLI forwarding to its local HTTP URL (replace the port with the API's configured HTTP port):
 

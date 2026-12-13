@@ -66,5 +66,10 @@ public sealed class BearerSecurityOperationFilter : IOperationFilter
             operation.Summary = "Create or update the authenticated caller's PaymentIntent";
             operation.Description = "Uses the caller's current basket and current catalog and delivery prices. The basket ID is derived from the bearer token.";
         }
+        else if (context.MethodInfo.Name == "Create")
+        {
+            operation.Summary = "Create an order without payment (legacy checkout)";
+            operation.Description = "Legacy path kept for compatibility: creates a pending order from the caller's basket and stores no PaymentIntent. Card checkout must use POST /api/payments, which reprices the basket, creates the payment-linked order, and clears the basket.";
+        }
     }
 }

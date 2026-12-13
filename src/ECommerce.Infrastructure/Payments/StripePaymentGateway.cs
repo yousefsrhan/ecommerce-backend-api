@@ -15,20 +15,22 @@ internal sealed class StripePaymentGateway(HttpClient http, StripeSettings setti
             ["currency"] = currency.ToLowerInvariant(),
             ["payment_method_types[0]"] = "card",
             ["metadata[order_id]"] = orderId
-        }, cancellationToken);
+        }, $"create-{orderId}", cancellationToken);
 
     public Task<PaymentIntentResult> UpdateAsync(long amountMinor, string currency, string paymentIntentId, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Post, $"payment_intents/{Uri.EscapeDataString(paymentIntentId)}", new Dictionary<string, string>
         {
             ["amount"] = amountMinor.ToString(CultureInfo.InvariantCulture)
-        }, cancellationToken);
+        }, $"update-{paymentIntentId}-{amountMinor.ToString(CultureInfo.InvariantCulture)}", cancellationToken);
 
-    private async Task<PaymentIntentResult> SendAsync(HttpMethod method, string path, Dictionary<string, string> values, CancellationToken cancellationToken)
+    private async Task<PaymentIntentResult> SendAsync(HttpMethod method, string path, Dictionary<string, string> values, string idempotencyKey, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(settings.SecretKey))
             throw new InvalidOperationException("Stripe:SecretKey must be configured through a local secret store or environment variable.");
         using var request = new HttpRequestMessage(method, $"https://api.stripe.com/v1/{path}") { Content = new FormUrlEncodedContent(values) };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.SecretKey);
+        // Stripe deduplicates retries that reuse the same key, so a double-submit cannot create two intents.
+        request.Headers.Add("Idempotency-Key", idempotencyKey);
         HttpResponseMessage response;
         try { response = await http.SendAsync(request, cancellationToken); }
         catch (HttpRequestException) { throw new PaymentGatewayException("Stripe could not be reached."); }
