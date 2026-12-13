@@ -30,7 +30,11 @@ public sealed class BearerSecurityOperationFilter : IOperationFilter
                 In = ParameterLocation.Header,
                 Required = true,
                 Description = "Stripe signature used to verify the raw event body.",
-                Schema = new OpenApiSchema { Type = "string" }
+                Schema = new OpenApiSchema
+                {
+                    Type = "string",
+                    Example = new OpenApiString("t=1492774577,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd")
+                }
             });
             operation.RequestBody = new OpenApiRequestBody
             {
