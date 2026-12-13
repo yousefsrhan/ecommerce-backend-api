@@ -27,4 +27,4 @@ The SQL Server database and catalog tables must be provisioned before calling th
 
 Product list and detail queries include brand and type data through specifications. `GET /api/products` accepts optional `brandId`, `typeId`, and `searchValue` filters, `sort` (`NameAsc`, `NameDesc`, `PriceAsc`, `PriceDesc`), `pageIndex`, and `pageSize`. Results include `pageIndex`, `pageSize`, the filtered total `count`, and the current `data` slice. Page indexes below 1 are normalized to 1; page size defaults to 5 and is capped at 10.
 
-Automated tests are in `tests/ECommerce.Tests`. They exercise specification queries against in-memory SQLite and HTTP route outcomes without a provisioned SQL Server.
+Automated tests are in `tests/ECommerce.Tests`. They exercise specification queries against EF Core InMemory and HTTP route outcomes without a provisioned SQL Server.

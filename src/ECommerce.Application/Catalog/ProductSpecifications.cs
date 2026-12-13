@@ -52,4 +52,3 @@ public sealed class ProductByIdSpecification : BaseSpecification<Product>
         AddInclude(product => product.ProductType);
     }
 }
-
