@@ -1,0 +1,45 @@
+@ECommerce.Api_HostAddress = https://localhost:7180
+
+### List products (defaults to page 1, five products, ordered by id)
+GET {{ECommerce.Api_HostAddress}}/api/products?pageIndex=1&pageSize=5
+Accept: application/json
+
+### Filter, search, sort, and paginate products
+GET {{ECommerce.Api_HostAddress}}/api/products?brandId=1&typeId=2&searchValue=shirt&sort=PriceDesc&pageIndex=1&pageSize=5
+Accept: application/json
+
+### Read a product
+GET {{ECommerce.Api_HostAddress}}/api/products/1
+Accept: application/json
+
+### List brands
+GET {{ECommerce.Api_HostAddress}}/api/products/brands
+Accept: application/json
+
+### List types
+GET {{ECommerce.Api_HostAddress}}/api/products/types
+Accept: application/json
+
+### Missing product (expected 404)
+GET {{ECommerce.Api_HostAddress}}/api/products/999999
+Accept: application/json
+
+### Get the authenticated user's basket (requires bearer token)
+GET {{ECommerce.Api_HostAddress}}/api/baskets
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Replace the authenticated user's basket (requires bearer token)
+PUT {{ECommerce.Api_HostAddress}}/api/baskets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "id": 1, "productName": "Classic T-Shirt", "pictureUrl": "/images/products/ClassicWhiteTShirt.jpeg", "price": 19.99, "quantity": 2 }
+  ]
+}
+
+### Delete the authenticated user's basket (requires bearer token)
+DELETE {{ECommerce.Api_HostAddress}}/api/baskets
+Authorization: Bearer {{token}}
