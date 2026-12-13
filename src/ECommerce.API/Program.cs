@@ -55,6 +55,9 @@ builder.Services.AddSwaggerGen(options =>
         Description = "Supply a validated JWT bearer token."
     });
     options.OperationFilter<ECommerce.API.BearerSecurityOperationFilter>();
+    // Surface C# nullability so required request fields are not documented as optional.
+    options.SupportNonNullableReferenceTypes();
+    options.SchemaFilter<ECommerce.API.RequiredRecordSchemaFilter>();
 });
 
 var app = builder.Build();
