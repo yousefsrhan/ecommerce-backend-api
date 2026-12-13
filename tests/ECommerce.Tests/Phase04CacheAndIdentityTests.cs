@@ -34,6 +34,24 @@ public sealed class Phase04CacheAndIdentityTests
     }
 
     [Fact]
+    public void Cache_key_encodes_delimiters_inside_values()
+    {
+        var encodedDelimiters = Request("/api/products", "?a=x%26b%3Dy");
+        var separateParameters = Request("/api/products", "?a=x&b=y");
+
+        Assert.NotEqual(CacheKeyBuilder.ForRequest(encodedDelimiters), CacheKeyBuilder.ForRequest(separateParameters));
+    }
+
+    [Fact]
+    public void Cache_key_preserves_order_of_repeated_values()
+    {
+        var forward = Request("/api/products", "?tag=red&tag=blue");
+        var reversed = Request("/api/products", "?tag=blue&tag=red");
+
+        Assert.NotEqual(CacheKeyBuilder.ForRequest(forward), CacheKeyBuilder.ForRequest(reversed));
+    }
+
+    [Fact]
     public void Token_service_issues_signed_tokens_with_subject_and_validation_boundaries()
     {
         var settings = TestJwtSettings();

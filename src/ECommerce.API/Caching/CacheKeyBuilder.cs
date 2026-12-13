@@ -9,8 +9,9 @@ public static class CacheKeyBuilder
     {
         var canonicalQuery = string.Join("&", request.Query
             .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
-            .SelectMany(pair => pair.Value.Order(StringComparer.Ordinal)
-                .Select(value => $"{pair.Key.ToLowerInvariant()}={value}")));
+            .ThenBy(pair => pair.Key, StringComparer.Ordinal)
+            .SelectMany(pair => pair.Value
+                .Select(value => $"{Uri.EscapeDataString(pair.Key.ToLowerInvariant())}={Uri.EscapeDataString(value ?? string.Empty)}")));
         var input = $"{request.PathBase}{request.Path}?{canonicalQuery}";
         return $"http-response:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input)))}";
     }
