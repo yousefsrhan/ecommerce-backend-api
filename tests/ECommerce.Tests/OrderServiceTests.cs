@@ -5,11 +5,43 @@ using ECommerce.Application.Specifications;
 using ECommerce.Domain.Entities;
 using ECommerce.Domain.Entities.Orders;
 using ECommerce.Domain.Entities.Products;
+using ECommerce.Infrastructure.Data;
+using ECommerce.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
 
 namespace ECommerce.Tests;
 
 public sealed class OrderServiceTests
 {
+    [Fact]
+    public async Task Buyer_order_queries_include_persisted_item_snapshots()
+    {
+        var options = new DbContextOptionsBuilder<StoreDbContext>()
+            .UseInMemoryDatabase($"orders-{Guid.NewGuid():N}").Options;
+        await using var context = new StoreDbContext(options);
+        var delivery = new DeliveryMethod { Id = 1, ShortName = "Standard", Description = "Standard", DeliveryTime = "5 days", Price = 5m };
+        var order = new Order("buyer@example.com", new OrderAddress
+        {
+            FirstName = "Ada", LastName = "Lovelace", Street = "12 Example Street", City = "London", Country = "UK"
+        }, [new OrderItem
+        {
+            Quantity = 2, Price = 9m,
+            Product = new ProductItemOrdered { ProductId = 7, ProductName = "Snapshot", PictureUrl = "/snapshot.jpg" }
+        }], delivery, 18m);
+        context.Add(delivery);
+        context.Add(order);
+        await context.SaveChangesAsync();
+
+        var repository = new GenericRepository<Order, Guid>(context);
+        var found = await repository.GetByIdAsync(new OrderForBuyerSpecification(order.Id, "buyer@example.com"));
+
+        Assert.NotNull(found);
+        var item = Assert.Single(found.Items);
+        Assert.Equal("Snapshot", item.Product.ProductName);
+        Assert.Equal("/snapshot.jpg", item.Product.PictureUrl);
+        Assert.Equal("Standard", found.DeliveryMethod.ShortName);
+    }
+
     [Fact]
     public async Task Checkout_uses_catalog_prices_and_preserves_order_snapshots()
     {
