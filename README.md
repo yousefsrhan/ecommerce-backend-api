@@ -21,15 +21,15 @@ Before calling the catalog endpoints, provision the SQL Server schema with the i
 ```powershell
 dotnet tool restore
 $env:ConnectionStrings__DefaultConnection = "Server=.;Database=ECommerceDb;Trusted_Connection=True;TrustServerCertificate=True"
-dotnet ef database update --context StoreDbContext --project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --startup-project src/ECommerce.API/ECommerce.API.csproj
-dotnet ef database update --context IdentityDbContext --project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --startup-project src/ECommerce.API/ECommerce.API.csproj
+dotnet ef database update --context StoreDbContext --project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --startup-project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj
+dotnet ef database update --context ECommerce.Infrastructure.Identity.IdentityDbContext --project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --startup-project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj
 ```
 
 Replace the example connection string with the target SQL Server and database. The configured SQL login must be allowed to create the database and tables. The tooling uses `ConnectionStrings__DefaultConnection` directly and does not start the API. Applying migrations is deliberately an explicit operator/developer action; API startup does not migrate databases. To scaffold future changes, use the corresponding context and output folder:
 
 ```powershell
-dotnet ef migrations add AddCatalogChange --context StoreDbContext --project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --startup-project src/ECommerce.API/ECommerce.API.csproj --output-dir Data/Migrations
-dotnet ef migrations add AddIdentityChange --context IdentityDbContext --project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --startup-project src/ECommerce.API/ECommerce.API.csproj --output-dir Identity/Migrations
+dotnet ef migrations add AddCatalogChange --context StoreDbContext --project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --startup-project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --output-dir Data/Migrations
+dotnet ef migrations add AddIdentityChange --context ECommerce.Infrastructure.Identity.IdentityDbContext --project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --startup-project src/ECommerce.Infrastructure/ECommerce.Infrastructure.csproj --output-dir Identity/Migrations
 ```
 
 Swagger is enabled in the Development environment. Set `CatalogImages__PublicBaseUrl` to the public origin serving `src/ECommerce.API/wwwroot` so product image URLs use the correct host. The sample catalog JSON is in `docs/catalog-seed/`, and its image files are served from `src/ECommerce.API/wwwroot/images/products/`.
