@@ -20,6 +20,26 @@ The SQL Server database and catalog tables must be provisioned before calling th
 
 The Identity tables use the same SQL Server connection and must also be provisioned for account routes. Set `Jwt__SigningKey` through a secret store or environment variable to a random value of at least 32 bytes; also configure `Jwt__Issuer` and `Jwt__Audience` for the deployment. No signing key is stored in this repository. The development cache uses `IDistributedCache` backed by in-memory storage and can be replaced with a shared distributed provider for multi-instance deployments.
 
+## Basket endpoints
+
+All basket routes require a valid bearer token. The API derives the basket owner from the validated token's `sub` claim (or its mapped `NameIdentifier` claim) and uses it for Redis ownership. Requests do not accept a basket or owner ID, so a caller can access only the basket for their authenticated identity.
+
+- `GET /api/baskets` returns the caller's basket. If no basket exists, it returns `200` with `{ "items": [] }` and does not create a Redis entry.
+- `PUT /api/baskets` creates or replaces the caller's basket and returns `200` with the saved contents. The body contains `items` only; it cannot select an owner or Redis key.
+- `DELETE /api/baskets` deletes the caller's basket and returns `204 No Content`, whether or not a basket existed.
+
+Example PUT body:
+
+```json
+{
+  "items": [
+    { "id": 1, "productName": "Classic T-Shirt", "pictureUrl": "/images/products/ClassicWhiteTShirt.jpeg", "price": 19.99, "quantity": 2 }
+  ]
+}
+```
+
+Redis uses `ConnectionStrings__Redis` for its connection string and defaults to `localhost:6379`. Basket expiry is controlled by `Basket__TimeToLiveDays`, which defaults to 7 days. Each successful PUT refreshes the TTL. Set both values through environment-specific configuration for deployed environments.
+
 ## Catalog endpoints
 
 - `GET /api/products`
