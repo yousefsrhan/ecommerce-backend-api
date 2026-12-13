@@ -1,4 +1,5 @@
 using ECommerce.Application.Catalog;
+using ECommerce.Application.Baskets;
 using ECommerce.Application.Persistence;
 using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Repositories;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using StackExchange.Redis;
 
 namespace ECommerce.Infrastructure;
 
@@ -36,6 +38,28 @@ public static class InfrastructureServiceRegistration
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IProductCatalogMapper, ProductCatalogMapper>();
         services.AddScoped<IProductCatalogService, ProductCatalogService>();
+        var redisConnection = configuration.GetConnectionString("Redis") ?? configuration["Redis:ConnectionString"] ?? "localhost:6379";
+        services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConnection));
+        services.AddSingleton<BasketOptions>(_ =>
+        {
+            var configuredDays = configuration[$"{BasketOptions.SectionName}:TimeToLiveDays"];
+            var options = new BasketOptions();
+            if (configuredDays is not null)
+            {
+                if (!int.TryParse(configuredDays, out var days))
+                {
+                    throw new InvalidOperationException("Basket:TimeToLiveDays must be a positive integer.");
+                }
+                options.TimeToLiveDays = days;
+            }
+            if (options.TimeToLiveDays < 1)
+            {
+                throw new InvalidOperationException("Basket:TimeToLiveDays must be at least one.");
+            }
+            return options;
+        });
+        services.AddScoped<IBasketRepository, RedisBasketRepository>();
+        services.AddScoped<IBasketService, BasketService>();
         services.Configure<CatalogImageOptions>(options =>
             options.PublicBaseUrl = configuration[$"{CatalogImageOptions.SectionName}:PublicBaseUrl"] ?? options.PublicBaseUrl);
         return services;

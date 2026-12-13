@@ -23,3 +23,23 @@ Accept: application/json
 ### Missing product (expected 404)
 GET {{ECommerce.Api_HostAddress}}/api/products/999999
 Accept: application/json
+
+### Get the authenticated user's basket (requires bearer token)
+GET {{ECommerce.Api_HostAddress}}/api/baskets
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Replace the authenticated user's basket (requires bearer token)
+PUT {{ECommerce.Api_HostAddress}}/api/baskets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [
+    { "id": 1, "productName": "Classic T-Shirt", "pictureUrl": "/images/products/ClassicWhiteTShirt.jpeg", "price": 19.99, "quantity": 2 }
+  ]
+}
+
+### Delete the authenticated user's basket (requires bearer token)
+DELETE {{ECommerce.Api_HostAddress}}/api/baskets
+Authorization: Bearer {{token}}
